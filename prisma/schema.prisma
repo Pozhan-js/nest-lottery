@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  roles    UserRole[]
+  participants Participant[]
+}
+
+model Role {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users UserRole[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model Prize {
+  id             String   @id @default(cuid())
+  name           String
+  description    String?
+  totalCount     Int      @default(0)
+  remainingCount Int      @default(0)
+  image          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  lotteryRecords LotteryRecord[]
+}
+
+model Participant {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  department String?
+  userId    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  lotteryRecords LotteryRecord[]
+}
+
+model LotteryRecord {
+  id            String   @id @default(cuid())
+  prizeId       String
+  participantId String
+  drawnAt      DateTime @default(now())
+
+  prize       Prize       @relation(fields: [prizeId], references: [id], onDelete: Cascade)
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@unique([prizeId, participantId])
+}
